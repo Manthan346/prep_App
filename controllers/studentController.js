@@ -42,7 +42,7 @@ export const getAllStudents = async (req, res) => {
 // Get student dashboard data
 export const getStudentDashboard = async (req, res) => {
   try {
-    const studentId = req.user._id;
+    const studentId = req.user.id; // corrected here
 
     // Get recent test results
     const recentResults = await TestResult.find({ student: studentId })
@@ -104,7 +104,7 @@ export const getStudentResults = async (req, res) => {
   try {
     const { page = 1, limit = 10, subject, testType } = req.query;
 
-    const filter = { student: req.user._id };
+    const filter = { student: req.user.id }; // corrected here
 
     // Build aggregation pipeline
     const pipeline = [

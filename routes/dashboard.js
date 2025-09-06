@@ -113,6 +113,61 @@ router.get('/teacher/:id', async (req, res) => {
         message: 'Access denied'
       });
     }
+    // GET /api/dashboard/student/marks
+router.get('/student/marks', async (req, res) => {
+  try {
+    const studentId = req.user.id;
+
+    // Get all active subjects for student's department or global
+    const subjects = await Subject.find({
+      isActive: true,
+      $or: [
+        { department: req.user.department },
+        { isGlobal: true }
+      ]
+    });
+
+    // Aggregate test results for the student, populate test and subject
+    const testResults = await TestResult.find({ student: studentId })
+      .populate({
+        path: 'test',
+        select: 'title maxMarks passingMarks testDate',
+        populate: { path: 'subject', select: 'name code' }
+      })
+      .sort({ createdAt: -1 });
+
+    // Group results by subject
+    const marksBySubject = {};
+    subjects.forEach(subj => {
+      marksBySubject[subj._id.toString()] = {
+        subject: subj,
+        results: []
+      };
+    });
+
+    testResults.forEach(result => {
+      const subjId = result.test.subject._id.toString();
+      if (marksBySubject[subjId]) {
+        marksBySubject[subjId].results.push({
+          testTitle: result.test.title,
+          marksObtained: result.marksObtained,
+          maxMarks: result.test.maxMarks,
+          passingMarks: result.test.passingMarks,
+          testDate: result.test.testDate,
+          isPassed: result.isPassed
+        });
+      }
+    });
+
+    res.json({
+      marksBySubject: Object.values(marksBySubject)
+    });
+  } catch (error) {
+    console.error('Error fetching student marks:', error);
+    res.status(500).json({ message: 'Internal server error' });
+  }
+});
+
 
     // Get teacher details
     const teacher = await User.findById(id)
